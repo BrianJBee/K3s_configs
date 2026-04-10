@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongo-shard1
+spec:
+  serviceName: mongo-shard1
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mongo-shard1
+  template:
+    metadata:
+      labels:
+        app: mongo-shard1
+    spec:
+      containers:
+      - name: mongo
+        image: mongo:noble
+        command:
+        - mongod
+        - --shardsvr
+        - --replSet
+        - shard1
+        - --port
+        - "27017"
+        - --bind_ip_all
+        volumeMounts:
+        - name: shard1-data
+          mountPath: /data/db
+  volumeClaimTemplates:
+  - metadata:
+      name: shard1-data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 10Gi

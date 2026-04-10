@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: arango-sts
+spec:
+  serviceName: arango-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      app: arango
+  template:
+    metadata:
+      labels:
+        app: arango
+    spec:
+      containers:
+      - name: arango
+        image: arangodb:latest
+        ports:
+        - containerPort: 8529
+        env:
+        - name: ARANGO_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: arango-secret
+              key: arango-auth
+        resources:
+          requests:
+            memory: "1Gi"
+            cpu: "500m"
+          limits:
+            memory: "2Gi"
+            cpu: "1"
+        volumeMounts:
+        - name: arango-data
+          mountPath: /data
+        - name: arango-logs
+          mountPath: /logs
+  volumeClaimTemplates:
+  - metadata:
+      name: arango-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 10Gi
+  - metadata:
+      name: arango-logs
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 1Gi

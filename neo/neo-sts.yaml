@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: neo-sts
+spec:
+  serviceName: neo-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      app: neo
+  template:
+    metadata:
+      labels:
+        app: neo
+    spec:
+      containers:
+      - name: neo
+        image: neo4j:community-ubi10
+        ports:
+        - containerPort: 7687
+        - containerPort: 7474
+        env:
+        - name: NEO4J_AUTH
+          valueFrom:
+            secretKeyRef:
+              name: neo-secret
+              key: neo-auth
+        - name: NEO4J_ACCEPT_LICENSE_AGREEMENT
+          value: "yes"
+        resources:
+          requests:
+            memory: "1Gi"
+            cpu: "500m"
+          limits:
+            memory: "2Gi"
+            cpu: "1"
+        volumeMounts:
+        - name: neo-data
+          mountPath: /data
+        - name: neo-logs
+          mountPath: /logs
+  volumeClaimTemplates:
+  - metadata:
+      name: neo-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 10Gi
+  - metadata:
+      name: neo-logs
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 1Gi
